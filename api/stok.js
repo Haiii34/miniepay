@@ -92,10 +92,9 @@ module.exports = async (req, res) => {
     });
 
     const ok = d => d.srv === 'manual' ? d.ready : d.slot > 0;
-    const data = web.map((d, i) => ({ d, i: i })).concat(mn.map((d, i) => ({ d, i: 1000 + i })))
-      .sort((p, q) => (ok(q.d) - ok(p.d)) || ((p.d.srv === 'manual') - (q.d.srv === 'manual')) ||
-        (p.d.srv === 'manual' ? p.i - q.i : (p.d.harga - q.d.harga)))
-      .map(o => o.d);
+    // Urutan: yang ready di atas, lalu dari harga termurah ke termahal (web & manual dicampur)
+    const hg = d => d.harga == null ? 1e9 : d.harga;
+    const data = web.concat(mn).sort((p, q) => (ok(q) - ok(p)) || (hg(p) - hg(q)));
 
     res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate');
     res.status(200).json({ updated: new Date().toISOString(), data });
