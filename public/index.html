@@ -77,6 +77,10 @@ body.hasbar .wrap{padding-bottom:350px}
 .sh .areas b{font-size:15px}
 .sh .areas div{padding:8px 4px}
 .sh .add{width:100%;height:46px;border:0;border-radius:999px;background:var(--blue);color:#fff;font-weight:600;font-size:15px;margin-top:14px}
+.acts{display:flex;align-items:center;gap:12px;margin-top:2px}
+.shr{border:0;background:none;color:var(--mute);padding:2px 0 0;display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:800}
+.shx{position:absolute;right:52px;top:12px;height:32px;border:0;border-radius:999px;background:var(--soft);color:var(--blue);font-size:12px;font-weight:800;padding:0 12px;display:inline-flex;align-items:center;gap:4px}
+.sh h2{padding-right:150px!important}
 .sx{position:absolute;right:12px;top:12px;width:32px;height:32px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:20px;line-height:1}
 .areas{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .areas div{background:var(--soft);border-radius:10px;padding:5px 4px;text-align:center}
@@ -180,7 +184,10 @@ mark{background:#fff2a8;color:inherit;border-radius:3px}
 <script>
 /* ===== EDIT DI SINI ===== */
 const WA_NUMBER = "6285733137740"; // nomor WA admin, awali 62
-const POPULER = ["XLA39"];          // kode paket yang diberi label "Paling Dicari!"
+const POPULER = ["XLA39"];          // kode paket yang diberi label "Terlaris"
+// Tulisan yang ikut terkirim di bawah gambar saat tombol Bagikan ditekan. Boleh diubah.
+const SHARE_TEXT = d => "Order via WhatsApp: wa.me/" + WA_NUMBER;
+const SHARE_FOOTER = "Order via WhatsApp 0857-3313-7740";   // tulisan di bagian bawah gambar
 /* ======================== */
 let DATA = [], loaded = false, term = "", lines = [], uid = 0, open = false, waText = "";
 const exp = new Set();
@@ -207,9 +214,10 @@ function makeCard(d){
   el.innerHTML = `<span class="mk"></span><span class="radio" aria-hidden="true"></span>
     <div class="inf"><div class="nm">${esc(d.nama)}<span class="rib">★ Terlaris</span></div>
       <div class="kd"><span>${isM(d) ? "Akrab XL" : esc(d.kode)}</span><span class="slot${ok ? "" : " no"}"><i></i>${stokTxt(d)}</span></div>
-      ${d.a.length ? `<button class="chev" aria-label="Detail kuota ${esc(d.nama)}">Detail kuota ${CHEVR}</button>` : ""}</div>
+      <div class="acts">${d.a.length ? `<button class="chev" aria-label="Detail kuota ${esc(d.nama)}">Detail kuota ${CHEVR}</button>` : ""}<button class="shr" aria-label="Bagikan ${esc(d.nama)}">${SHARE_ICO} Bagikan</button></div></div>
     <div class="rt"><span class="pr">${rp(d.harga)}</span>
       <div class="qty"><button class="add">Pesan</button><div class="qc"><button class="mn" aria-label="Kurangi">−</button><span class="qn"></span><button class="pl" aria-label="Tambah">+</button></div></div></div>`;
+  el.querySelector(".shr").onclick = () => share(d);
   const cv = el.querySelector(".chev");
   if(cv) cv.onclick = () => openSheet(d);
   el.querySelector(".add").onclick = () => add(d);
@@ -219,10 +227,11 @@ function makeCard(d){
 }
 function openSheet(d){
   const ok = rdy(d);
-  $("#shBody").innerHTML = `<h2 id="shT">${esc(d.nama)}</h2><div class="sub subr"><span>${isM(d) ? "" : esc(d.kode) + " · "}Stok ${stokTxt(d).toLowerCase()}</span><span class="ma">Masa aktif ${esc((isM(d) && d.ket ? d.ket.replace(/^masa aktif[:\s]*/i, "") : "") || "28-30 hari")}</span></div>
+  $("#shBody").innerHTML = `<button class="shx" id="shS" aria-label="Bagikan ${esc(d.nama)}">${SHARE_ICO} Bagikan</button><h2 id="shT">${esc(d.nama)}</h2><div class="sub subr"><span>${isM(d) ? "" : esc(d.kode) + " · "}Stok ${stokTxt(d).toLowerCase()}</span><span class="ma">Masa aktif ${esc((isM(d) && d.ket ? d.ket.replace(/^masa aktif[:\s]*/i, "") : "") || "28-30 hari")}</span></div>
     <div class="sp">${rp(d.harga)}</div>
     <div class="areas">${d.a.map((v, i) => `<div><small>AREA ${i + 1}</small><b>${esc(v)}</b></div>`).join("")}</div>
     ${ok ? '<button class="add" id="shAdd">Pesan paket ini</button>' : ""}`;
+  $("#shS").onclick = () => share(d);
   const sa = $("#shAdd"); if(sa) sa.onclick = () => { add(d); closeSheet(); };
   $("#ov").classList.add("on"); $("#sh").classList.add("on");
 }
@@ -401,6 +410,59 @@ $("#wa").onclick = e => {
     setTimeout(() => { document.removeEventListener("visibilitychange", mark); if(!left) window.open(web, "miniepay_wa"); }, 1500);
   } else window.open(web, "miniepay_wa"); // satu jendela yang sama, tidak menumpuk
 };
+/* ===== Bagikan: buat gambar kartu paket lalu kirim lewat menu share HP ===== */
+const SHARE_ICO = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+async function shareImage(d){
+  try{ await document.fonts.ready; }catch(e){}
+  const W = 1080, H = d.a.length ? 1350 : 1080, cv = document.createElement("canvas"), c = cv.getContext("2d");
+  cv.width = W; cv.height = H;
+  const F = w => w + ' "Nunito",system-ui,sans-serif';
+  let g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#ffd3e3"); g.addColorStop(1, "#fff6fa");
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = "rgba(217,74,128,.08)"; for(let y = 30; y < H; y += 44) for(let x = 30; x < W; x += 44){ c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
+  const logo = document.querySelector(".logo");
+  if(logo && logo.complete){ c.save(); c.beginPath(); c.arc(W / 2, 170, 110, 0, 7); c.fillStyle = "#fff"; c.fill(); c.clip(); c.drawImage(logo, W / 2 - 110, 60, 220, 220); c.restore(); }
+  c.textAlign = "center"; c.fillStyle = "#9b2a5c"; c.font = F("900 44px"); c.fillText("KONTER MINIEPAY", W / 2, 340);
+  const top = 390, bh = H - top - 150;
+  c.shadowColor = "rgba(217,74,128,.25)"; c.shadowBlur = 40; c.shadowOffsetY = 12;
+  rr(c, 70, top, W - 140, bh, 48); c.fillStyle = "#fff"; c.fill(); c.shadowColor = "transparent";
+  g = c.createLinearGradient(70, 0, W - 70, 0); g.addColorStop(0, "#f490b6"); g.addColorStop(1, "#d94a80");
+  c.save(); rr(c, 70, top, W - 140, 170, 48); c.clip(); c.fillStyle = g; c.fillRect(70, top, W - 140, 170); c.restore();
+  c.fillStyle = "#fff"; c.font = F("700 30px"); c.fillText("Paket Akrab XL & Axis", W / 2, top + 58);
+  c.font = F("900 72px"); c.fillText(d.nama, W / 2, top + 135);
+  c.fillStyle = "#d94a80"; c.font = F("900 96px"); c.fillText(rp(d.harga) || "-", W / 2, top + 285);
+  const ok = rdy(d), st = ok ? (isM(d) ? "Stok Ready" : "Stok " + d.slot + " slot") : "Stok habis";
+  c.font = F("800 34px"); const sw = c.measureText(st).width + 80;
+  rr(c, W / 2 - sw / 2, top + 320, sw, 64, 32); c.fillStyle = ok ? "#e2f6ec" : "#f3e9ee"; c.fill();
+  c.fillStyle = ok ? "#13865d" : "#8a6f7c"; c.fillText(st, W / 2, top + 364);
+  const ma = (isM(d) && d.ket ? d.ket.replace(/^masa aktif[:\s]*/i, "") : "") || "28-30 hari";
+  c.fillStyle = "#8a6f7c"; c.font = F("700 32px"); c.fillText("Masa aktif " + ma, W / 2, top + 440);
+  if(d.a.length){
+    const bw = (W - 140 - 120 - 30) / 2, bx = 130, by = top + 490;
+    d.a.slice(0, 4).forEach((v, i) => {
+      const x = bx + (i % 2) * (bw + 30), y = by + Math.floor(i / 2) * 150;
+      rr(c, x, y, bw, 126, 28); c.fillStyle = "#fdf0f5"; c.fill();
+      c.fillStyle = "#8a6f7c"; c.font = F("800 26px"); c.fillText("AREA " + (i + 1), x + bw / 2, y + 46);
+      c.fillStyle = "#9b2a5c"; c.font = F("900 40px"); c.fillText(v || "-", x + bw / 2, y + 98);
+    });
+  }
+  c.fillStyle = "#9b2a5c"; c.font = F("800 36px"); c.fillText(SHARE_FOOTER, W / 2, H - 70);
+  return new Promise(r => cv.toBlob(r, "image/png"));
+}
+async function share(d){
+  toast("Menyiapkan gambar...");
+  const blob = await shareImage(d);
+  const name = "Miniepay-" + d.nama.replace(/[^a-z0-9]+/gi, "-") + ".png";
+  const file = new File([blob], name, {type: "image/png"});
+  if(navigator.canShare && navigator.canShare({files: [file]})){
+    try{ await navigator.share({files: [file], text: SHARE_TEXT(d)}); }catch(e){}
+    return;
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast("Gambar diunduh, silakan kirim manual");
+}
 function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1800); }
 
 async function load(manual){
